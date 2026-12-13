@@ -1,4 +1,4 @@
-import base64
+﻿import base64
 import json
 import math
 import mimetypes
@@ -23,33 +23,37 @@ app.config["SESSION_COOKIE_SECURE"] = os.environ.get("INTERIORAI_HTTPS") == "1"
 
 COMFY_URL = os.environ.get("COMFY_URL", "http://127.0.0.1:8188").rstrip("/")
 COMFY_API_KEY = os.environ.get("COMFY_API_KEY", "")
-if os.environ.get("RENDER") and (not os.environ.get("COMFY_URL") or not COMFY_API_KEY):
-    raise RuntimeError("Set COMFY_URL and COMFY_API_KEY before deploying the public site.")
-COMFY_HEADERS = {"Authorization": f"Bearer {COMFY_API_KEY}"} if COMFY_API_KEY else {}
+
+AI_ENABLED = not bool(os.environ.get("RENDER"))
+
+COMFY_HEADERS = (
+    {"Authorization": f"Bearer {COMFY_API_KEY}"}
+    if COMFY_API_KEY else {}
+)
 WORKFLOW_FILE = os.path.join(os.path.dirname(__file__), "interior_img2img.json")
 DATA_DIRECTORY = os.environ.get("INTERIORAI_DATA_DIR", os.path.dirname(__file__))
 os.makedirs(DATA_DIRECTORY, exist_ok=True)
 DATABASE_FILE = os.path.join(DATA_DIRECTORY, "interiorai_projects.sqlite3")
 
 ROOMS = {
-    "Гостиная": "living room",
-    "Спальня": "bedroom",
-    "Кухня": "kitchen",
-    "Ванная комната": "bathroom",
-    "Рабочий кабинет": "home office",
-    "Детская комната": "children's room",
+    "Р“РѕСЃС‚РёРЅР°СЏ": "living room",
+    "РЎРїР°Р»СЊРЅСЏ": "bedroom",
+    "РљСѓС…РЅСЏ": "kitchen",
+    "Р’Р°РЅРЅР°СЏ РєРѕРјРЅР°С‚Р°": "bathroom",
+    "Р Р°Р±РѕС‡РёР№ РєР°Р±РёРЅРµС‚": "home office",
+    "Р”РµС‚СЃРєР°СЏ РєРѕРјРЅР°С‚Р°": "children's room",
 }
 
 COLORS = {
-    "Светлые и натуральные": "light natural colors, beige and cream tones",
-    "Тёплые оттенки": "warm colors, warm beige and wood tones",
-    "Холодные оттенки": "cool colors, soft gray and blue tones",
-    "Тёмные и контрастные": "dark contrasting colors, deep charcoal and black accents",
-    "Нейтральные цвета": "neutral colors, balanced gray, beige and white",
-    "Красные оттенки": "red and burgundy accents",
-    "Зелёные и природные": "green and natural earth tones",
-    "Синие оттенки": "blue and teal accents",
-    "Чёрно-белая гамма": "black and white monochrome palette",
+    "РЎРІРµС‚Р»С‹Рµ Рё РЅР°С‚СѓСЂР°Р»СЊРЅС‹Рµ": "light natural colors, beige and cream tones",
+    "РўС‘РїР»С‹Рµ РѕС‚С‚РµРЅРєРё": "warm colors, warm beige and wood tones",
+    "РҐРѕР»РѕРґРЅС‹Рµ РѕС‚С‚РµРЅРєРё": "cool colors, soft gray and blue tones",
+    "РўС‘РјРЅС‹Рµ Рё РєРѕРЅС‚СЂР°СЃС‚РЅС‹Рµ": "dark contrasting colors, deep charcoal and black accents",
+    "РќРµР№С‚СЂР°Р»СЊРЅС‹Рµ С†РІРµС‚Р°": "neutral colors, balanced gray, beige and white",
+    "РљСЂР°СЃРЅС‹Рµ РѕС‚С‚РµРЅРєРё": "red and burgundy accents",
+    "Р—РµР»С‘РЅС‹Рµ Рё РїСЂРёСЂРѕРґРЅС‹Рµ": "green and natural earth tones",
+    "РЎРёРЅРёРµ РѕС‚С‚РµРЅРєРё": "blue and teal accents",
+    "Р§С‘СЂРЅРѕ-Р±РµР»Р°СЏ РіР°РјРјР°": "black and white monochrome palette",
 }
 
 WALL_DESIGNS = {
@@ -73,37 +77,37 @@ CURTAIN_DESIGNS = {
 }
 
 REQUEST_TERM_HINTS = [
-    (r"(?:жиһазсыз|жиһаз\s+қоспа\w*|(?:алып\s+таста\w*|убер\w*|удал\w*|remove|delete).{0,24}(?:жиһаз\w*|мебел\w*|furniture)|без\s+мебел\w*|не\s+добав\w*\s+мебел\w*|no\s+furniture|without\s+furniture)", "no furniture"),
-    (r"(?:пердесіз|перде\s+қоспа\w*|перде.{0,24}алып\s+таста\w*|(?:алып\s+таста\w*|убер\w*|удал\w*|remove|delete).{0,24}(?:перде\w*|штор\w*|занавес\w*|curtain\w*|drape\w*)|без\s+штор\w*|без\s+занавес\w*|no\s+curtains|without\s+curtains)", "no curtains"),
-    (r"(?:қоспа\w*|не\s+добав\w*|don't\s+add|do\s+not\s+add)", "do not add"),
-    (r"(?:қабырғ\w*|стен\w*|wall\w*)", "walls"),
-    (r"(?:тұсқағаз\w*|обо\w*|wallpaper)", "wallpaper"),
-    (r"(?:перде\w*|штор\w*|занавес\w*|curtain\w*|drape\w*)", "curtains"),
-    (r"(?:жиһаз\w*|мебел\w*|furniture)", "furniture"),
-    (r"(?:қызыл\w*|красн\w*|red\w*)", "red"),
-    (r"(?:жасыл\w*|зелен\w*|green\w*)", "green"),
-    (r"(?:көк\w*|син\w*|голуб\w*|blue\w*)", "blue"),
-    (r"(?:сары\w*|желт\w*|yellow\w*)", "yellow"),
-    (r"(?:ақ\w*|(?:^|\W)бел\w*|white\w*)", "white"),
-    (r"(?:қара\w*|черн\w*|black\w*)", "black"),
-    (r"(?:сұр\w*|сер\w*|gray\w*|grey\w*)", "gray"),
-    (r"(?:беж\w*|beige\w*)", "beige"),
-    (r"(?:ашық\w*|светл\w*|light\w*)", "light"),
-    (r"(?:қою\w*|темн\w*|dark\w*)", "dark"),
-    (r"(?:еден\w*|пол\w*|floor\w*)", "floor"),
-    (r"(?:терез\w*|окн\w*|window\w*)", "windows"),
-    (r"(?:төбе\w*|потол\w*|ceiling\w*)", "ceiling"),
-    (r"(?:боя\w*|покрас\w*|paint\w*)", "paint"),
-    (r"(?:сақта\w*|остав\w*|сохрани\w*|keep\w*|preserve\w*)", "keep/preserve"),
-    (r"(?:қос(?!па)\w*|добав\w*|add\w*)", "add"),
-    (r"(?:алып\s+таста\w*|убер\w*|удал\w*|remove\w*)", "remove"),
+    (r"(?:Р¶РёТ»Р°Р·СЃС‹Р·|Р¶РёТ»Р°Р·\s+Т›РѕСЃРїР°\w*|(?:Р°Р»С‹Рї\s+С‚Р°СЃС‚Р°\w*|СѓР±РµСЂ\w*|СѓРґР°Р»\w*|remove|delete).{0,24}(?:Р¶РёТ»Р°Р·\w*|РјРµР±РµР»\w*|furniture)|Р±РµР·\s+РјРµР±РµР»\w*|РЅРµ\s+РґРѕР±Р°РІ\w*\s+РјРµР±РµР»\w*|no\s+furniture|without\s+furniture)", "no furniture"),
+    (r"(?:РїРµСЂРґРµСЃС–Р·|РїРµСЂРґРµ\s+Т›РѕСЃРїР°\w*|РїРµСЂРґРµ.{0,24}Р°Р»С‹Рї\s+С‚Р°СЃС‚Р°\w*|(?:Р°Р»С‹Рї\s+С‚Р°СЃС‚Р°\w*|СѓР±РµСЂ\w*|СѓРґР°Р»\w*|remove|delete).{0,24}(?:РїРµСЂРґРµ\w*|С€С‚РѕСЂ\w*|Р·Р°РЅР°РІРµСЃ\w*|curtain\w*|drape\w*)|Р±РµР·\s+С€С‚РѕСЂ\w*|Р±РµР·\s+Р·Р°РЅР°РІРµСЃ\w*|no\s+curtains|without\s+curtains)", "no curtains"),
+    (r"(?:Т›РѕСЃРїР°\w*|РЅРµ\s+РґРѕР±Р°РІ\w*|don't\s+add|do\s+not\s+add)", "do not add"),
+    (r"(?:Т›Р°Р±С‹СЂТ“\w*|СЃС‚РµРЅ\w*|wall\w*)", "walls"),
+    (r"(?:С‚Т±СЃТ›Р°Т“Р°Р·\w*|РѕР±Рѕ\w*|wallpaper)", "wallpaper"),
+    (r"(?:РїРµСЂРґРµ\w*|С€С‚РѕСЂ\w*|Р·Р°РЅР°РІРµСЃ\w*|curtain\w*|drape\w*)", "curtains"),
+    (r"(?:Р¶РёТ»Р°Р·\w*|РјРµР±РµР»\w*|furniture)", "furniture"),
+    (r"(?:Т›С‹Р·С‹Р»\w*|РєСЂР°СЃРЅ\w*|red\w*)", "red"),
+    (r"(?:Р¶Р°СЃС‹Р»\w*|Р·РµР»РµРЅ\w*|green\w*)", "green"),
+    (r"(?:РєУ©Рє\w*|СЃРёРЅ\w*|РіРѕР»СѓР±\w*|blue\w*)", "blue"),
+    (r"(?:СЃР°СЂС‹\w*|Р¶РµР»С‚\w*|yellow\w*)", "yellow"),
+    (r"(?:Р°Т›\w*|(?:^|\W)Р±РµР»\w*|white\w*)", "white"),
+    (r"(?:Т›Р°СЂР°\w*|С‡РµСЂРЅ\w*|black\w*)", "black"),
+    (r"(?:СЃТ±СЂ\w*|СЃРµСЂ\w*|gray\w*|grey\w*)", "gray"),
+    (r"(?:Р±РµР¶\w*|beige\w*)", "beige"),
+    (r"(?:Р°С€С‹Т›\w*|СЃРІРµС‚Р»\w*|light\w*)", "light"),
+    (r"(?:Т›РѕСЋ\w*|С‚РµРјРЅ\w*|dark\w*)", "dark"),
+    (r"(?:РµРґРµРЅ\w*|РїРѕР»\w*|floor\w*)", "floor"),
+    (r"(?:С‚РµСЂРµР·\w*|РѕРєРЅ\w*|window\w*)", "windows"),
+    (r"(?:С‚У©Р±Рµ\w*|РїРѕС‚РѕР»\w*|ceiling\w*)", "ceiling"),
+    (r"(?:Р±РѕСЏ\w*|РїРѕРєСЂР°СЃ\w*|paint\w*)", "paint"),
+    (r"(?:СЃР°Т›С‚Р°\w*|РѕСЃС‚Р°РІ\w*|СЃРѕС…СЂР°РЅРё\w*|keep\w*|preserve\w*)", "keep/preserve"),
+    (r"(?:Т›РѕСЃ(?!РїР°)\w*|РґРѕР±Р°РІ\w*|add\w*)", "add"),
+    (r"(?:Р°Р»С‹Рї\s+С‚Р°СЃС‚Р°\w*|СѓР±РµСЂ\w*|СѓРґР°Р»\w*|remove\w*)", "remove"),
 ]
 
 
 def interpret_design_request(text):
-    if re.search(r"[ӘәҒғҚқҢңӨөҰұҮүҺһІі]", text):
+    if re.search(r"[УУ™Т’Т“ТљТ›ТўТЈУЁУ©Т°Т±Т®ТЇТєТ»Р†С–]", text):
         language = "Kazakh"
-    elif re.search(r"[А-Яа-яЁё]", text):
+    elif re.search(r"[Рђ-РЇР°-СЏРЃС‘]", text):
         language = "Russian"
     else:
         language = "English"
@@ -202,7 +206,7 @@ def login_required(view_function):
     @wraps(view_function)
     def wrapped(*args, **kwargs):
         if "user_id" not in session:
-            return jsonify({"error": "Сначала войди в аккаунт."}), 401
+            return jsonify({"error": "РЎРЅР°С‡Р°Р»Р° РІРѕР№РґРё РІ Р°РєРєР°СѓРЅС‚."}), 401
         return view_function(*args, **kwargs)
 
     return wrapped
@@ -216,11 +220,11 @@ def register():
 
     if not re.fullmatch(r"[A-Za-z0-9_-]{3,24}", username):
         return jsonify({
-            "error": "Имя пользователя: 3–24 символа, латинские буквы, цифры, _ или -.",
+            "error": "РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ: 3вЂ“24 СЃРёРјРІРѕР»Р°, Р»Р°С‚РёРЅСЃРєРёРµ Р±СѓРєРІС‹, С†РёС„СЂС‹, _ РёР»Рё -.",
         }), 400
 
     if len(password) < 10:
-        return jsonify({"error": "Пароль должен содержать не меньше 10 символов."}), 400
+        return jsonify({"error": "РџР°СЂРѕР»СЊ РґРѕР»Р¶РµРЅ СЃРѕРґРµСЂР¶Р°С‚СЊ РЅРµ РјРµРЅСЊС€Рµ 10 СЃРёРјРІРѕР»РѕРІ."}), 400
 
     try:
         with sqlite3.connect(DATABASE_FILE) as connection:
@@ -230,7 +234,7 @@ def register():
             )
             user_id = cursor.lastrowid
     except sqlite3.IntegrityError:
-        return jsonify({"error": "Это имя пользователя уже занято."}), 409
+        return jsonify({"error": "Р­С‚Рѕ РёРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СѓР¶Рµ Р·Р°РЅСЏС‚Рѕ."}), 409
 
     session.clear()
     session["user_id"] = user_id
@@ -253,7 +257,7 @@ def login():
         ).fetchone()
 
     if not user or not check_password_hash(user["password_hash"], password):
-        return jsonify({"error": "Имя пользователя или пароль неверны."}), 401
+        return jsonify({"error": "РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РёР»Рё РїР°СЂРѕР»СЊ РЅРµРІРµСЂРЅС‹."}), 401
 
     session.clear()
     session["user_id"] = user["id"]
@@ -289,28 +293,32 @@ def home():
 @app.route("/generate", methods=["POST"])
 @login_required
 def generate():
+    if not AI_ENABLED:
+        return jsonify({
+            "error": "AI генерациясы уақытша қолжетімсіз."
+        }), 503
     try:
         if "photo" not in request.files:
-            return jsonify({"error": "Загрузи фотографию комнаты."}), 400
+            return jsonify({"error": "Р—Р°РіСЂСѓР·Рё С„РѕС‚РѕРіСЂР°С„РёСЋ РєРѕРјРЅР°С‚С‹."}), 400
 
         photo = request.files["photo"]
 
         if not photo.filename:
-            return jsonify({"error": "Файл не выбран."}), 400
+            return jsonify({"error": "Р¤Р°Р№Р» РЅРµ РІС‹Р±СЂР°РЅ."}), 400
 
         if not photo.mimetype or not photo.mimetype.startswith("image/"):
-            return jsonify({"error": "Нужен файл изображения."}), 400
+            return jsonify({"error": "РќСѓР¶РµРЅ С„Р°Р№Р» РёР·РѕР±СЂР°Р¶РµРЅРёСЏ."}), 400
 
-        # Фотосурет байттарын бір рет оқып, ComfyUI мен жауапта қайта қолданамыз.
+        # Р¤РѕС‚РѕСЃСѓСЂРµС‚ Р±Р°Р№С‚С‚Р°СЂС‹РЅ Р±С–СЂ СЂРµС‚ РѕТ›С‹Рї, ComfyUI РјРµРЅ Р¶Р°СѓР°РїС‚Р° Т›Р°Р№С‚Р° Т›РѕР»РґР°РЅР°РјС‹Р·.
         photo_bytes = photo.read()
 
         if not photo_bytes:
-            return jsonify({"error": "Фото пустое."}), 400
+            return jsonify({"error": "Р¤РѕС‚Рѕ РїСѓСЃС‚РѕРµ."}), 400
 
         if len(photo_bytes) > 12 * 1024 * 1024:
-            return jsonify({"error": "Исходное фото должно быть не больше 12 МБ."}), 413
+            return jsonify({"error": "РСЃС…РѕРґРЅРѕРµ С„РѕС‚Рѕ РґРѕР»Р¶РЅРѕ Р±С‹С‚СЊ РЅРµ Р±РѕР»СЊС€Рµ 12 РњР‘."}), 413
 
-        # Жаңа нұсқа жасау кезінде браузер соңғы жасалған суретті жібереді.
+        # Р–Р°ТЈР° РЅТ±СЃТ›Р° Р¶Р°СЃР°Сѓ РєРµР·С–РЅРґРµ Р±СЂР°СѓР·РµСЂ СЃРѕТЈТ“С‹ Р¶Р°СЃР°Р»Т“Р°РЅ СЃСѓСЂРµС‚С‚С– Р¶С–Р±РµСЂРµРґС–.
         source_photo = request.files.get("source_photo")
 
         if source_photo and source_photo.filename:
@@ -319,10 +327,10 @@ def generate():
             source_mimetype = source_photo.mimetype or "image/png"
 
             if not source_bytes:
-                return jsonify({"error": "Не удалось прочитать текущий вариант."}), 400
+                return jsonify({"error": "РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕС‡РёС‚Р°С‚СЊ С‚РµРєСѓС‰РёР№ РІР°СЂРёР°РЅС‚."}), 400
 
             if len(source_bytes) > 12 * 1024 * 1024:
-                return jsonify({"error": "Текущий вариант должен быть не больше 12 МБ."}), 413
+                return jsonify({"error": "РўРµРєСѓС‰РёР№ РІР°СЂРёР°РЅС‚ РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РЅРµ Р±РѕР»СЊС€Рµ 12 РњР‘."}), 413
         else:
             source_bytes = photo_bytes
             source_filename = photo.filename
@@ -331,7 +339,7 @@ def generate():
         change_request = request.form.get("change_request", "").strip()
 
         if len(change_request) > 500:
-            return jsonify({"error": "Пожелание слишком длинное. Максимум — 500 символов."}), 400
+            return jsonify({"error": "РџРѕР¶РµР»Р°РЅРёРµ СЃР»РёС€РєРѕРј РґР»РёРЅРЅРѕРµ. РњР°РєСЃРёРјСѓРј вЂ” 500 СЃРёРјРІРѕР»РѕРІ."}), 400
 
         def read_number(field, label, minimum, maximum, optional=False, integer=False):
             raw_value = request.form.get(field, "").strip().replace(",", ".")
@@ -340,26 +348,26 @@ def generate():
                 return None
 
             if not raw_value:
-                raise ValueError(f"Укажи значение: {label}.")
+                raise ValueError(f"РЈРєР°Р¶Рё Р·РЅР°С‡РµРЅРёРµ: {label}.")
 
             try:
                 number = float(raw_value)
             except ValueError:
-                raise ValueError(f"Проверь значение поля: {label}.")
+                raise ValueError(f"РџСЂРѕРІРµСЂСЊ Р·РЅР°С‡РµРЅРёРµ РїРѕР»СЏ: {label}.")
 
             if not math.isfinite(number) or number < minimum or number > maximum:
-                raise ValueError(f"{label}: значение должно быть от {minimum} до {maximum}.")
+                raise ValueError(f"{label}: Р·РЅР°С‡РµРЅРёРµ РґРѕР»Р¶РЅРѕ Р±С‹С‚СЊ РѕС‚ {minimum} РґРѕ {maximum}.")
 
             return int(number) if integer else number
 
         try:
-            room_width = read_number("room_width", "ширина комнаты (м)", 1, 100)
-            room_length = read_number("room_length", "длина комнаты (м)", 1, 100)
+            room_width = read_number("room_width", "С€РёСЂРёРЅР° РєРѕРјРЅР°С‚С‹ (Рј)", 1, 100)
+            room_length = read_number("room_length", "РґР»РёРЅР° РєРѕРјРЅР°С‚С‹ (Рј)", 1, 100)
             room_height = read_number(
-                "room_height", "высота потолка (м)", 1.5, 8, optional=True
+                "room_height", "РІС‹СЃРѕС‚Р° РїРѕС‚РѕР»РєР° (Рј)", 1.5, 8, optional=True
             )
             budget = read_number(
-                "budget", "бюджет (₸)", 1000, 1000000000, integer=True
+                "budget", "Р±СЋРґР¶РµС‚ (в‚ё)", 1000, 1000000000, integer=True
             )
         except ValueError as validation_error:
             return jsonify({"error": str(validation_error)}), 400
@@ -371,23 +379,23 @@ def generate():
         curtain_details = request.form.get("curtain_details", "").strip()[:160]
 
         if wall_choice not in WALL_DESIGNS:
-            return jsonify({"error": "Выбери вариант отделки стен из списка."}), 400
+            return jsonify({"error": "Р’С‹Р±РµСЂРё РІР°СЂРёР°РЅС‚ РѕС‚РґРµР»РєРё СЃС‚РµРЅ РёР· СЃРїРёСЃРєР°."}), 400
 
         if curtain_choice not in CURTAIN_DESIGNS:
-            return jsonify({"error": "Выбери вариант штор из списка."}), 400
+            return jsonify({"error": "Р’С‹Р±РµСЂРё РІР°СЂРёР°РЅС‚ С€С‚РѕСЂ РёР· СЃРїРёСЃРєР°."}), 400
 
         if wall_choice == "custom" and not wall_details:
-            return jsonify({"error": "Опиши цвет или рисунок обоев/стен."}), 400
+            return jsonify({"error": "РћРїРёС€Рё С†РІРµС‚ РёР»Рё СЂРёСЃСѓРЅРѕРє РѕР±РѕРµРІ/СЃС‚РµРЅ."}), 400
 
         if curtain_choice == "custom" and not curtain_details:
-            return jsonify({"error": "Опиши желаемые шторы или укажи, что они не нужны."}), 400
+            return jsonify({"error": "РћРїРёС€Рё Р¶РµР»Р°РµРјС‹Рµ С€С‚РѕСЂС‹ РёР»Рё СѓРєР°Р¶Рё, С‡С‚Рѕ РѕРЅРё РЅРµ РЅСѓР¶РЅС‹."}), 400
 
         project_id = request.form.get("project_id", "").strip() or str(uuid.uuid4())
         project_name = request.form.get("project_name", "").strip()[:80]
 
         if not project_name:
-            default_room = request.form.get("room", "Гостиная")
-            project_name = f"{default_room} — {time.strftime('%d.%m.%Y %H:%M')}"
+            default_room = request.form.get("room", "Р“РѕСЃС‚РёРЅР°СЏ")
+            project_name = f"{default_room} вЂ” {time.strftime('%d.%m.%Y %H:%M')}"
 
         with sqlite3.connect(DATABASE_FILE) as connection:
             existing_project = connection.execute(
@@ -396,14 +404,14 @@ def generate():
             ).fetchone()
 
         if request.form.get("project_id") and not existing_project:
-            return jsonify({"error": "Проект не найден. Создай новый проект."}), 404
+            return jsonify({"error": "РџСЂРѕРµРєС‚ РЅРµ РЅР°Р№РґРµРЅ. РЎРѕР·РґР°Р№ РЅРѕРІС‹Р№ РїСЂРѕРµРєС‚."}), 404
 
-        room = request.form.get("room", "Гостиная")
+        room = request.form.get("room", "Р“РѕСЃС‚РёРЅР°СЏ")
         style = request.form.get("style", "Modern")
-        color = request.form.get("color", "Светлые и натуральные")
+        color = request.form.get("color", "РЎРІРµС‚Р»С‹Рµ Рё РЅР°С‚СѓСЂР°Р»СЊРЅС‹Рµ")
         room_en = ROOMS.get(room, "living room")
         color_en = custom_color or COLORS.get(
-            color, COLORS["Светлые и натуральные"]
+            color, COLORS["РЎРІРµС‚Р»С‹Рµ Рё РЅР°С‚СѓСЂР°Р»СЊРЅС‹Рµ"]
         )
 
         prompt_text = (
@@ -465,9 +473,9 @@ def generate():
 
         for node in required_nodes:
             if node not in workflow:
-                return jsonify({"error": f"В workflow отсутствует узел {node}."}), 500
+                return jsonify({"error": f"Р’ workflow РѕС‚СЃСѓС‚СЃС‚РІСѓРµС‚ СѓР·РµР» {node}."}), 500
 
-        # Бұл теріс prompt-тағы түске қарсы сөздерді өшіреді.
+        # Р‘Т±Р» С‚РµСЂС–СЃ prompt-С‚Р°Т“С‹ С‚ТЇСЃРєРµ Т›Р°СЂСЃС‹ СЃУ©Р·РґРµСЂРґС– У©С€С–СЂРµРґС–.
         negative_inputs = workflow.get("11", {}).get("inputs", {})
 
         if isinstance(negative_inputs.get("text"), str):
@@ -521,7 +529,7 @@ def generate():
 
                 if not images:
                     raise RuntimeError(
-                        "Генерация завершилась, но изображение не найдено."
+                        "Р“РµРЅРµСЂР°С†РёСЏ Р·Р°РІРµСЂС€РёР»Р°СЃСЊ, РЅРѕ РёР·РѕР±СЂР°Р¶РµРЅРёРµ РЅРµ РЅР°Р№РґРµРЅРѕ."
                     )
 
                 output_image = images[0]
@@ -531,7 +539,7 @@ def generate():
 
         if not output_image:
             return jsonify({
-                "error": "Время ожидания генерации истекло. Попробуй ещё раз."
+                "error": "Р’СЂРµРјСЏ РѕР¶РёРґР°РЅРёСЏ РіРµРЅРµСЂР°С†РёРё РёСЃС‚РµРєР»Рѕ. РџРѕРїСЂРѕР±СѓР№ РµС‰С‘ СЂР°Р·."
             }), 504
 
         image_response = requests.get(
@@ -637,11 +645,11 @@ def generate():
 
     except requests.ConnectionError:
         return jsonify({
-            "error": "Не удалось подключиться к ComfyUI. Проверь, запущен ли сервер на порту 8188."
+            "error": "РќРµ СѓРґР°Р»РѕСЃСЊ РїРѕРґРєР»СЋС‡РёС‚СЊСЃСЏ Рє ComfyUI. РџСЂРѕРІРµСЂСЊ, Р·Р°РїСѓС‰РµРЅ Р»Рё СЃРµСЂРІРµСЂ РЅР° РїРѕСЂС‚Сѓ 8188."
         }), 503
 
     except requests.RequestException as error:
-        return jsonify({"error": f"Ошибка соединения с ComfyUI: {error}"}), 502
+        return jsonify({"error": f"РћС€РёР±РєР° СЃРѕРµРґРёРЅРµРЅРёСЏ СЃ ComfyUI: {error}"}), 502
 
     except Exception as error:
         app.logger.exception("Generation error")
@@ -673,7 +681,7 @@ def save_project(project_id):
 
     if not project_name:
         return jsonify({
-            "error": "Введите название проекта перед сохранением."
+            "error": "Р’РІРµРґРёС‚Рµ РЅР°Р·РІР°РЅРёРµ РїСЂРѕРµРєС‚Р° РїРµСЂРµРґ СЃРѕС…СЂР°РЅРµРЅРёРµРј."
         }), 400
 
     with sqlite3.connect(DATABASE_FILE) as connection:
@@ -683,7 +691,7 @@ def save_project(project_id):
         )
 
         if cursor.rowcount == 0:
-            return jsonify({"error": "Проект не найден."}), 404
+            return jsonify({"error": "РџСЂРѕРµРєС‚ РЅРµ РЅР°Р№РґРµРЅ."}), 404
 
     return jsonify({"success": True, "name": project_name})
 
@@ -699,7 +707,7 @@ def get_project(project_id):
         ).fetchone()
 
         if not project:
-            return jsonify({"error": "Проект не найден."}), 404
+            return jsonify({"error": "РџСЂРѕРµРєС‚ РЅРµ РЅР°Р№РґРµРЅ."}), 404
 
         versions = connection.execute(
             """SELECT image, image_mime, change_request, created_at
@@ -741,9 +749,10 @@ def get_project(project_id):
 @app.errorhandler(413)
 def file_too_large(_error):
     return jsonify({
-        "error": "Фотография слишком большая. Максимальный размер одного изображения — 12 МБ."
+        "error": "Р¤РѕС‚РѕРіСЂР°С„РёСЏ СЃР»РёС€РєРѕРј Р±РѕР»СЊС€Р°СЏ. РњР°РєСЃРёРјР°Р»СЊРЅС‹Р№ СЂР°Р·РјРµСЂ РѕРґРЅРѕРіРѕ РёР·РѕР±СЂР°Р¶РµРЅРёСЏ вЂ” 12 РњР‘."
     }), 413
 
 
 if __name__ == "__main__":
     app.run(debug=True, use_reloader=False)
+
