@@ -1,0 +1,162 @@
+{
+    "7":  {
+              "inputs":  {
+                             "filename_prefix":  "sdxl_simple",
+                             "images":  [
+                                            "14",
+                                            0
+                                        ]
+                         },
+              "class_type":  "SaveImage",
+              "_meta":  {
+                            "title":  "РЎРѕС…СЂР°РЅРёС‚СЊ РёР·РѕР±СЂР°Р¶РµРЅРёРµ",
+                            "cnr_id":  "comfy-core",
+                            "ver":  "0.33.0"
+                        }
+          },
+    "10":  {
+               "inputs":  {
+                              "text":  "modern luxury living room interior, realistic architectural visualization, beige walls, large panoramic windows, elegant furniture, warm natural lighting, wooden floor, professional interior design, photorealistic, high detail",
+                              "clip":  [
+                                           "15",
+                                           1
+                                       ]
+                          },
+               "class_type":  "CLIPTextEncode",
+               "_meta":  {
+                             "title":  "Positive Prompt",
+                             "cnr_id":  "comfy-core",
+                             "ver":  "0.33.0"
+                         }
+           },
+    "11":  {
+               "inputs":  {
+                              "text":  "color, colored, lowres, blurry, out of focus, deformed, bad anatomy, extra limbs, mutated, watermark, text, logo, signature\n",
+                              "clip":  [
+                                           "15",
+                                           1
+                                       ]
+                          },
+               "class_type":  "CLIPTextEncode",
+               "_meta":  {
+                             "title":  "Negative Prompt",
+                             "cnr_id":  "comfy-core",
+                             "ver":  "0.33.0"
+                         }
+           },
+    "12":  {
+               "inputs":  {
+                              "seed":  458717518819373,
+                              "steps":  25,
+                              "cfg":  7,
+                              "sampler_name":  "dpmpp_2m",
+                              "scheduler":  "karras",
+                              "denoise":  0.6,
+                              "model":  [
+                                            "15",
+                                            0
+                                        ],
+                              "positive":  [
+                                               "10",
+                                               0
+                                           ],
+                              "negative":  [
+                                               "11",
+                                               0
+                                           ],
+                              "latent_image":  [
+                                                   "18",
+                                                   0
+                                               ]
+                          },
+               "class_type":  "KSampler",
+               "_meta":  {
+                             "title":  "KSampler",
+                             "cnr_id":  "comfy-core",
+                             "ver":  "0.33.0"
+                         }
+           },
+    "13":  {
+               "inputs":  {
+                              "width":  768,
+                              "height":  768,
+                              "batch_size":  1
+                          },
+               "class_type":  "EmptyLatentImage",
+               "_meta":  {
+                             "title":  "Empty Latent",
+                             "cnr_id":  "comfy-core",
+                             "ver":  "0.33.0"
+                         }
+           },
+    "14":  {
+               "inputs":  {
+                              "samples":  [
+                                              "12",
+                                              0
+                                          ],
+                              "vae":  [
+                                          "15",
+                                          2
+                                      ]
+                          },
+               "class_type":  "VAEDecode",
+               "_meta":  {
+                             "title":  "Р”РµРєРѕРґРёСЂРѕРІР°С‚СЊ VAE",
+                             "cnr_id":  "comfy-core",
+                             "ver":  "0.33.0"
+                         }
+           },
+    "15":  {
+               "inputs":  {
+                              "ckpt_name":  "realismByStableYogi_v5XLLightning.safetensors"
+                          },
+               "class_type":  "CheckpointLoaderSimple",
+               "_meta":  {
+                             "title":  "Р—Р°РіСЂСѓР·РёС‚СЊ СЃheckpoint",
+                             "cnr_id":  "comfy-core",
+                             "ver":  "0.33.0"
+                         }
+           },
+    "17":  {
+               "inputs":  {
+                              "image":  [
+                                            "16",
+                                            0
+                                        ],
+                              "upscale_method":  "lanczos",
+                              "width":  512,
+                              "height":  512,
+                              "crop":  "center"
+                          },
+               "class_type":  "ImageScale",
+               "_meta":  {
+                             "title":  "Image Scale"
+                         }
+           },
+    "18":  {
+               "inputs":  {
+                              "pixels":  [
+                                             "17",
+                                             0
+                                         ],
+                              "vae":  [
+                                          "15",
+                                          2
+                                      ]
+                          },
+               "class_type":  "VAEEncode",
+               "_meta":  {
+                             "title":  "VAE Encode"
+                         }
+           },
+    "16":  {
+               "inputs":  {
+                              "image":  "PLACEHOLDER_UPLOAD_IMAGE"
+                          },
+               "class_type":  "LoadImage",
+               "_meta":  {
+                             "title":  "Load Image"
+                         }
+           }
+}

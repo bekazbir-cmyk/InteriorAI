@@ -1,0 +1,971 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InteriorAI — AI Interior Designer</title>
+<meta name="description" content="Создай интерьер мечты с помощью искусственного интеллекта.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:#0c0b10;color:#f5f2fa;font-family:Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+header{height:76px;padding:0 7%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #292432;position:sticky;top:0;background:#0c0b10ed;z-index:10;backdrop-filter:blur(15px)}
+.logo{font-size:25px;font-weight:bold;letter-spacing:-1px}
+.logo span{color:#b69aff}
+nav{display:flex;gap:30px;color:#aaa;font-size:14px}
+nav a:hover{color:#c7adff}
+.lang{background:#211d2b;color:white;border:1px solid #423750;padding:9px 12px;border-radius:8px}
+.hero{padding:100px 7% 75px;text-align:center;background:radial-gradient(ellipse at 50% 0%,#33224c 0%,#171020 35%,#0c0b10 75%)}
+.tag{display:inline-block;border:1px solid #69518b;border-radius:30px;padding:10px 18px;color:#d0baff;font-size:12px;letter-spacing:1px}
+h1{font-size:clamp(38px,6vw,70px);line-height:1.08;letter-spacing:-3px;margin:28px auto 20px;max-width:850px}
+h1 span{color:#b99bff}
+.hero p{color:#aaa;line-height:1.8;font-size:16px;max-width:620px;margin:auto}
+.hero-actions{display:flex;gap:14px;justify-content:center;margin-top:32px;flex-wrap:wrap}
+.primary,.secondary{padding:15px 24px;border-radius:10px;font-weight:bold;cursor:pointer}
+.primary{background:linear-gradient(110deg,#9470e9,#c1a6ff);color:#171020;border:0}
+.secondary{border:1px solid #51445f;background:#17131f;color:#eee}
+.section{max-width:1150px;margin:0 auto;padding:75px 22px}
+.section-title{text-align:center;margin-bottom:38px}
+.section-title h2{font-size:34px;margin-bottom:12px}
+.section-title p{color:#999;font-size:14px;line-height:1.7}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.feature{background:#17151d;border:1px solid #302b39;border-radius:15px;padding:24px}
+.feature .emoji{font-size:28px;margin-bottom:18px}
+.feature h3{font-size:17px;margin-bottom:10px}
+.feature p{font-size:13px;color:#999;line-height:1.7}
+.designer{background:#141119;border:1px solid #352d42;border-radius:20px;padding:30px;display:grid;grid-template-columns:1fr 1fr;gap:25px}
+.panel{background:#1b1822;border:1px solid #332d3d;border-radius:15px;padding:24px}
+.panel h3{font-size:19px;margin-bottom:8px}
+.sub{font-size:13px;color:#999;margin-bottom:22px}
+.upload{height:245px;border:1.5px dashed #68587b;border-radius:13px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;overflow:hidden;background:#211d29}
+.upload:hover{border-color:#b99bff}
+.upload input{display:none}
+.upload-content{padding:20px}
+.upload-icon{font-size:42px;margin-bottom:12px}
+.upload strong{display:block;margin-bottom:9px}
+.upload small{color:#999}
+#preview{width:100%;height:100%;object-fit:cover;display:none}
+.field{margin-top:22px}
+.field label{display:block;font-size:13px;margin-bottom:10px;color:#ddd}
+select{width:100%;padding:14px;background:#27232f;color:white;border:1px solid #494151;border-radius:9px;font-size:14px}
+input[type="text"],input[type="number"]{width:100%;padding:14px;background:#27232f;color:white;border:1px solid #494151;border-radius:9px;font:inherit;font-size:14px}
+.auth-panel input{width:100%;padding:14px;background:#27232f;color:white;border:1px solid #494151;border-radius:9px;font:inherit;font-size:14px;margin:7px 0}
+.auth-panel{max-width:480px;margin:0 auto 24px;padding:22px;background:#1b1822;border:1px solid #332d3d;border-radius:15px}
+.auth-panel button,.account-bar button{padding:11px 15px;border:1px solid #51445f;border-radius:9px;background:#30283d;color:#eee;cursor:pointer;margin:6px 6px 0 0}
+.auth-message{color:#d4c4fa;font-size:13px;margin-top:10px}
+.account-bar{display:flex;align-items:center;gap:8px;color:#ddd;font-size:13px}
+.account-bar button{margin:0;padding:8px 10px}
+.auth-panel[hidden],.designer[hidden],.account-bar[hidden]{display:none}
+textarea{width:100%;min-height:90px;padding:14px;background:#27232f;color:white;border:1px solid #494151;border-radius:9px;font:inherit;font-size:14px;resize:vertical}
+textarea::placeholder{color:#999}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.style{padding:13px 10px;background:#27232f;border:1px solid #494151;border-radius:9px;color:#ddd;cursor:pointer;text-align:left;font-size:13px}
+.style span{display:block;font-size:21px;margin-bottom:7px}
+.style.active{border-color:#b99bff;background:#382b4a;color:#e1d2ff}
+.generate{width:100%;padding:17px;margin-top:25px;border:0;border-radius:10px;background:linear-gradient(100deg,#9273e9,#b49aff);color:#15121d;font-size:15px;font-weight:bold;cursor:pointer}
+.generate:disabled{opacity:.6;cursor:wait}
+.result{margin-top:20px;padding:17px;background:#24202d;border-radius:10px;color:#d4c4fa;font-size:13px;line-height:1.7;display:none;overflow-wrap:anywhere}
+.result img{max-width:100%;height:auto}
+.result a{display:inline-block;margin-top:10px;color:#d4c4fa;text-decoration:underline}
+.before-after{--split:50%;position:relative;margin-top:15px;overflow:hidden;border-radius:10px;background:#17151d}
+.before-after__after{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}
+.before-after__before{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.before-after__before img{display:block;width:100%;height:100%;max-width:none;object-fit:contain}
+.before-after__label{position:absolute;z-index:2;top:12px;padding:6px 10px;border-radius:20px;background:#0c0b10cc;color:#fff;font-size:12px;pointer-events:none}
+.before-after__label--before{left:12px}
+.before-after__label--after{right:12px}
+.before-after__divider{position:absolute;z-index:2;top:0;bottom:0;left:var(--split);width:2px;background:#fff;transform:translateX(-50%);pointer-events:none}
+.before-after__control{display:flex;align-items:center;gap:12px;margin-top:12px;color:#ddd}
+.before-after__control input{flex:1;min-width:0;accent-color:#b99bff}
+.history{margin-top:18px}
+.history__title{margin-bottom:10px;color:#eee;font-size:14px}
+.history__list{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px}
+.history__item{flex:0 0 105px;padding:6px;border:1px solid #494151;border-radius:9px;background:#1b1822;color:#ddd;cursor:pointer;text-align:left}
+.history__item.active{border-color:#b99bff;box-shadow:0 0 0 1px #b99bff}
+.history__item img{display:block;width:100%;height:68px;object-fit:cover;border-radius:5px}
+.history__caption{display:block;margin-top:6px;font-size:11px}
+.saved-project-row{display:flex;gap:8px}
+.saved-project-row select{flex:1;min-width:0}
+.saved-project-row button{padding:0 14px;border:1px solid #51445f;border-radius:9px;background:#30283d;color:#eee;cursor:pointer}
+.saved-project-row button:disabled{opacity:.5;cursor:not-allowed}
+.saved-section{max-width:800px;margin:22px auto 0}
+.field-help{display:block;margin-top:6px;color:#999;font-size:12px;line-height:1.5}
+.required-mark{color:#c1a6ff}
+.save-project{width:100%;padding:12px;margin-top:10px;border:1px solid #8067b2;border-radius:9px;background:#30283d;color:#f5f2fa;font-weight:bold}
+.save-status{min-height:18px;margin-top:7px;color:#cbb9f2;font-size:12px}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.gallery-card{background:#19161f;border:1px solid #302a39;border-radius:14px;overflow:hidden}
+.gallery-card img{width:100%;height:220px;object-fit:cover;display:block}
+.gallery-card div{padding:16px}
+.gallery-card h3{font-size:15px;margin-bottom:6px}
+.gallery-card p{font-size:12px;color:#999}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.compare-card{border:1px solid #393142;border-radius:14px;overflow:hidden;background:#19161f}
+.compare-card img{width:100%;height:260px;object-fit:cover;display:block}
+.compare-card p{text-align:center;padding:14px;color:#ccc;font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.step{padding:24px;border:1px solid #302a39;background:#17151d;border-radius:14px}
+.step b{color:#b99bff;font-size:25px}
+.step h3{margin:15px 0 9px}
+.step p{font-size:13px;color:#999;line-height:1.7}
+footer{border-top:1px solid #292432;padding:30px 7%;text-align:center;color:#777;font-size:13px}
+@media(max-width:750px){
+ header{padding:0 5%;height:68px}
+ nav{display:none}
+ .hero{padding:75px 6% 55px}
+ h1{letter-spacing:-1.5px}
+ .features,.gallery,.steps{grid-template-columns:1fr}
+ .designer{grid-template-columns:1fr;padding:13px}
+ .comparison{grid-template-columns:1fr}
+ .section{padding:55px 17px}
+ .gallery-card img{height:240px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<a class="logo" href="#">Interior<span>AI.</span></a>
+<nav>
+<a href="#home" data-i="home">Главная</a>
+<a href="#designer" data-i="designer">AI Дизайнер</a>
+<a href="#gallery" data-i="gallery">Галерея</a>
+<a href="#about" data-i="about">О проекте</a>
+</nav>
+<select class="lang" id="language" aria-label="Language">
+<option value="ru">RU</option>
+<option value="kk">KZ</option>
+<option value="en">EN</option>
+</select>
+<div class="account-bar" id="accountBar" hidden>
+<span id="currentUsername"></span>
+<button type="button" id="logoutButton" data-i="logout">Выйти</button>
+</div>
+</header>
+
+<section class="hero" id="home">
+<div class="tag">✦ AI POWERED INTERIOR DESIGN</div>
+<h1 data-i="heroTitle">Создай интерьер <span>своей мечты</span></h1>
+<p data-i="heroText">Загрузи фотографию комнаты, выбери стиль и получи новую идею интерьера с помощью искусственного интеллекта.</p>
+<div class="hero-actions">
+<a href="#designer" class="primary" data-i="start">✦ Создать дизайн</a>
+<a href="#gallery" class="secondary" data-i="view">Посмотреть галерею</a>
+</div>
+</section>
+
+<section class="section" id="about">
+<div class="section-title">
+<h2 data-i="why">Почему InteriorAI?</h2>
+<p data-i="whyText">Создавай новые идеи для своего пространства быстро и удобно.</p>
+</div>
+<div class="features">
+<div class="feature">
+<div class="emoji">🤖</div>
+<h3 data-i="f1">AI генерация</h3>
+<p data-i="f1t">Искусственный интеллект помогает преобразить интерьер по фотографии.</p>
+</div>
+<div class="feature">
+<div class="emoji">🎨</div>
+<h3 data-i="f2">Разные стили</h3>
+<p data-i="f2t">Выбирай современный, классический, минималистичный и другие стили.</p>
+</div>
+<div class="feature">
+<div class="emoji">⚡</div>
+<h3 data-i="f3">Просто и удобно</h3>
+<p data-i="f3t">Загрузи фото, настрой параметры и получи результат.</p>
+</div>
+</div>
+</section>
+
+<section class="section" id="designer">
+<div class="section-title">
+<h2 data-i="designerTitle">AI Interior Designer</h2>
+<p data-i="designerText">Настрой будущий интерьер и запусти генерацию.</p>
+</div>
+
+<div class="auth-panel" id="authPanel">
+<h3 data-i="authTitle">Войти или создать аккаунт</h3>
+<form id="authForm">
+<label for="authUsername" data-i="usernameLabel">Имя пользователя</label>
+<input type="text" id="authUsername" autocomplete="username" maxlength="24" required>
+<label for="authPassword" data-i="passwordLabel">Пароль</label>
+<input type="password" id="authPassword" autocomplete="current-password" required>
+<button type="submit" id="authSubmit" data-i="loginButton">Войти</button>
+<button type="button" id="authToggle" data-i="toggleRegister">Создать аккаунт</button>
+</form>
+<p class="auth-message" id="authMessage" aria-live="polite"></p>
+</div>
+
+<div class="designer" id="designerContent" hidden>
+<section class="panel">
+<h3 data-i="uploadTitle">01. Фотография комнаты</h3>
+<p class="sub" data-i="uploadText">Загрузи исходное изображение помещения.</p>
+<label class="upload" for="photo">
+<input type="file" id="photo" accept="image/*">
+<div class="upload-content" id="uploadText">
+<div class="upload-icon">📷</div>
+<strong data-i="uploadClick">Нажми, чтобы загрузить фото</strong>
+<small>PNG, JPG, WEBP</small>
+</div>
+<img id="preview" alt="Room preview">
+</label>
+<p class="field-help" data-i="photoPrivacy">Фото комнаты будет отправлено в облачный AI-сервис, чтобы создать дизайн.</p>
+<div class="field privacy-consent">
+<label><input type="checkbox" id="photoConsent" required> <span data-i="photoConsent">Я понимаю, что фото комнаты отправляется в облачный AI-сервис для генерации.</span></label>
+</div>
+
+<div class="field">
+<label data-i="roomLabel">Тип помещения</label>
+<select id="room">
+<option value="Гостиная" data-i="roomLiving">Гостиная</option>
+<option value="Спальня" data-i="roomBedroom">Спальня</option>
+<option value="Кухня" data-i="roomKitchen">Кухня</option>
+<option value="Ванная комната" data-i="roomBathroom">Ванная комната</option>
+<option value="Рабочий кабинет" data-i="roomOffice">Рабочий кабинет</option>
+<option value="Детская комната" data-i="roomChildren">Детская комната</option>
+</select>
+</div>
+
+<div class="field">
+<label for="roomWidth" data-i="roomWidthLabel">Ширина комнаты (м) <span class="required-mark">*</span></label>
+<input type="number" id="roomWidth" min="1" max="100" step="0.1" placeholder="Например: 4" required>
+<small class="field-help" data-i="roomWidthHelp">Измерь стену от угла до угла. Обязательное поле.</small>
+</div>
+
+<div class="field">
+<label for="roomLength" data-i="roomLengthLabel">Длина комнаты (м) <span class="required-mark">*</span></label>
+<input type="number" id="roomLength" min="1" max="100" step="0.1" placeholder="Например: 5" required>
+<small class="field-help" data-i="roomLengthHelp">Укажи вторую сторону комнаты. Обязательное поле.</small>
+</div>
+
+<div class="field">
+<label for="roomHeight" data-i="roomHeightLabel">Высота потолка (м)</label>
+<input type="number" id="roomHeight" min="1.5" max="8" step="0.1" placeholder="Например: 2.7">
+<small class="field-help" data-i="roomHeightHelp">Можно не заполнять, если не знаешь.</small>
+</div>
+</section>
+
+<section class="panel">
+<h3 data-i="settings">02. Настройка дизайна</h3>
+<p class="sub" data-i="settingsText">Выбери направление будущего интерьера.</p>
+
+<div class="field">
+<label for="projectName" data-i="projectNameLabel">Название проекта</label>
+<input type="text" id="projectName" maxlength="80" placeholder="Например: Гостиная у клиента">
+</div>
+
+<div class="field">
+<label data-i="styleLabel">Стиль интерьера</label>
+<div class="styles">
+<button type="button" class="style active" data-style="Modern"><span>🏙️</span>Modern</button>
+<button type="button" class="style" data-style="Minimalism"><span>◻️</span>Minimalism</button>
+<button type="button" class="style" data-style="Loft"><span>🏢</span>Loft</button>
+<button type="button" class="style" data-style="Classic"><span>🏛️</span>Classic</button>
+<button type="button" class="style" data-style="Scandinavian"><span>🌿</span>Scandinavian</button>
+<button type="button" class="style" data-style="Luxury"><span>✨</span>Luxury</button>
+</div>
+</div>
+
+<div class="field">
+<label data-i="colorLabel">Цветовая гамма</label>
+<select id="color">
+<option value="Светлые и натуральные" data-i="colorLight">Светлые и натуральные</option>
+<option value="Тёплые оттенки" data-i="colorWarm">Тёплые оттенки</option>
+<option value="Холодные оттенки" data-i="colorCool">Холодные оттенки</option>
+<option value="Тёмные и контрастные" data-i="colorDark">Тёмные и контрастные</option>
+<option value="Нейтральные цвета" data-i="colorNeutral">Нейтральные цвета</option>
+<option value="Красные оттенки" data-i="colorRed">Красные оттенки</option>
+<option value="Зелёные и природные" data-i="colorGreen">Зелёные и природные</option>
+<option value="Синие оттенки" data-i="colorBlue">Синие оттенки</option>
+<option value="Чёрно-белая гамма" data-i="colorMono">Чёрно-белая гамма</option>
+</select>
+</div>
+
+<div class="field">
+<label for="customColor" data-i="customColorLabel">Свои цвета (необязательно)</label>
+<input type="text" id="customColor" maxlength="100" placeholder="Например: терракотовый и оливковый">
+<small class="field-help" data-i="customColorHelp">Если введёшь свои цвета, они будут главнее выбранной палитры.</small>
+</div>
+
+<div class="field">
+<label for="wallChoice" data-i="wallLabel">Отделка стен</label>
+<select id="wallChoice">
+<option value="ai" data-i="wallAi">Пусть AI выберет</option>
+<option value="keep" data-i="wallKeep">Сохранить исходную отделку</option>
+<option value="paint" data-i="wallPaint">Покрасить стены</option>
+<option value="plain_wallpaper" data-i="wallPlain">Однотонные обои</option>
+<option value="floral_wallpaper" data-i="wallFloral">Обои с цветочным рисунком</option>
+<option value="geometric_wallpaper" data-i="wallGeometric">Обои с геометрическим рисунком</option>
+<option value="textured_wallpaper" data-i="wallTextured">Текстурные обои</option>
+<option value="custom" data-i="wallCustom">Свой вариант</option>
+</select>
+<label for="wallDetails" data-i="wallDetailsLabel">Цвет стен или рисунок обоев</label>
+<input type="text" id="wallDetails" maxlength="160" placeholder="Например: оливковые обои с мелким рисунком">
+<small class="field-help" data-i="wallDetailsHelp">Можно написать свой цвет или узор.</small>
+</div>
+
+<div class="field">
+<label for="curtainChoice" data-i="curtainsLabel">Шторы</label>
+<select id="curtainChoice">
+<option value="ai" data-i="curtainAi">Пусть AI выберет</option>
+<option value="none" data-i="curtainNone">Без штор</option>
+<option value="sheer" data-i="curtainSheer">Лёгкие полупрозрачные</option>
+<option value="linen" data-i="curtainLinen">Льняные бежевые</option>
+<option value="blackout" data-i="curtainBlackout">Плотные затемняющие</option>
+<option value="custom" data-i="curtainCustom">Свой вариант</option>
+</select>
+<label for="curtainDetails" data-i="curtainDetailsLabel">Цвет, ткань или стиль штор</label>
+<input type="text" id="curtainDetails" maxlength="160" placeholder="Например: белые льняные шторы">
+<small class="field-help" data-i="curtainDetailsHelp">Можно описать свой вариант или написать «без штор».</small>
+</div>
+
+<div class="field">
+<label for="budget" data-i="budgetLabel">Бюджет (₸) <span class="required-mark">*</span></label>
+<input type="number" id="budget" min="1000" max="1000000000" step="1000" placeholder="Например: 500000" required>
+<small class="field-help" data-i="budgetHelp">Укажи примерную сумму на интерьер. Обязательное поле.</small>
+</div>
+
+<div class="field">
+<label for="changeRequest" data-i="changeLabel">Что изменить в интерьере?</label>
+<textarea id="changeRequest" maxlength="500" placeholder="Например: сделай стены светлее и добавь больше мест для хранения"></textarea>
+</div>
+
+<button class="generate" id="generate" data-i="generate">✦ Подготовить дизайн</button>
+<button class="save-project" id="saveProjectButton" type="button" data-i="saveProject" hidden>💾 Сохранить проект</button>
+<p class="save-status" id="saveStatus" aria-live="polite"></p>
+<div class="result" id="result"></div>
+</section>
+</div>
+
+<section class="panel saved-section" id="savedProjectsPanel">
+<h3 data-i="savedProjectsLabel">Сохранённые проекты</h3>
+<p class="sub" data-i="savedProjectsText">Здесь находятся твои сохранённые дизайны.</p>
+<div class="saved-project-row">
+<select id="savedProjects"><option value="" data-i="selectProject">Выбери проект</option></select>
+<button type="button" id="openProject" data-i="openProject" disabled>Открыть</button>
+</div>
+</section>
+</section>
+
+<section class="section" id="gallery">
+<div class="section-title">
+<h2 data-i="galleryTitle">Вдохновение для интерьера</h2>
+<p data-i="galleryText">Примеры современных интерьерных направлений.</p>
+</div>
+<div class="gallery">
+<div class="gallery-card">
+<img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700" alt="Modern living room" loading="lazy">
+<div><h3>Modern Living</h3><p>Modern · Living room</p></div>
+</div>
+<div class="gallery-card">
+<img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=700" alt="Minimal interior" loading="lazy">
+<div><h3>Minimal Space</h3><p>Minimalism · Interior</p></div>
+</div>
+<div class="gallery-card">
+<img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=700" alt="Luxury interior" loading="lazy">
+<div><h3>Luxury Home</h3><p>Luxury · Living room</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="section-title">
+<h2 data-i="compareTitle">Как это работает?</h2>
+<p data-i="compareText">Всего три простых шага.</p>
+</div>
+<div class="steps">
+<div class="step"><b>01</b><h3 data-i="s1">Загрузи фото</h3><p data-i="s1t">Выбери фотографию своей комнаты.</p></div>
+<div class="step"><b>02</b><h3 data-i="s2">Настрой стиль</h3><p data-i="s2t">Укажи тип комнаты, стиль и цветовую гамму.</p></div>
+<div class="step"><b>03</b><h3 data-i="s3">Получи результат</h3><p data-i="s3t">Запусти AI и посмотри новую идею интерьера.</p></div>
+</div>
+</section>
+
+<footer>InteriorAI © 2026 — AI Interior Design Platform</footer>
+
+<script>
+let selectedStyle = 'Modern';
+let latestGeneratedImage = null;
+let designHistory = [];
+let currentProjectId = null;
+let selectedPhoto = null;
+let authMode = 'login';
+let loggedInUsername = null;
+
+const translations = {
+ru:{
+home:'Главная',designer:'AI Дизайнер',gallery:'Галерея',about:'О проекте',
+heroTitle:'Создай интерьер <span>своей мечты</span>',
+heroText:'Загрузи фотографию комнаты, выбери стиль и получи новую идею интерьера с помощью искусственного интеллекта.',
+start:'✦ Создать дизайн',view:'Посмотреть галерею',
+why:'Почему InteriorAI?',whyText:'Создавай новые идеи для своего пространства быстро и удобно.',
+f1:'AI генерация',f1t:'Искусственный интеллект помогает преобразить интерьер по фотографии.',
+f2:'Разные стили',f2t:'Выбирай современный, классический, минималистичный и другие стили.',
+f3:'Просто и удобно',f3t:'Загрузи фото, настрой параметры и получи результат.',
+designerTitle:'AI Interior Designer',designerText:'Настрой будущий интерьер и запусти генерацию.',
+uploadTitle:'01. Фотография комнаты',uploadText:'Загрузи исходное изображение помещения.',
+uploadClick:'Нажми, чтобы загрузить фото',photoPrivacy:'Фото комнаты отправляется в облачный AI-сервис для создания дизайна.',photoConsent:'Я понимаю, что фото комнаты отправляется в облачный AI-сервис для генерации.',roomLabel:'Тип помещения',
+roomLiving:'Гостиная',roomBedroom:'Спальня',roomKitchen:'Кухня',
+roomBathroom:'Ванная комната',roomOffice:'Рабочий кабинет',roomChildren:'Детская комната',
+settings:'02. Настройка дизайна',settingsText:'Выбери направление будущего интерьера.',
+styleLabel:'Стиль интерьера',colorLabel:'Цветовая гамма',
+colorLight:'Светлые и натуральные',colorWarm:'Тёплые оттенки',colorCool:'Холодные оттенки',
+colorDark:'Тёмные и контрастные',colorNeutral:'Нейтральные цвета',
+colorRed:'Красные оттенки',colorGreen:'Зелёные и природные',colorBlue:'Синие оттенки',colorMono:'Чёрно-белая гамма',
+roomWidthLabel:'Ширина комнаты (м) <span class="required-mark">*</span>',roomWidthHelp:'Измерь стену от угла до угла. Обязательное поле.',
+roomLengthLabel:'Длина комнаты (м) <span class="required-mark">*</span>',roomLengthHelp:'Укажи вторую сторону комнаты. Обязательное поле.',
+roomHeightLabel:'Высота потолка (м)',roomHeightHelp:'Можно не заполнять, если не знаешь.',
+budgetLabel:'Бюджет (₸) <span class="required-mark">*</span>',budgetHelp:'Укажи примерную сумму на интерьер. Обязательное поле.',
+customColorLabel:'Свои цвета (необязательно)',customColorHelp:'Если введёшь свои цвета, они будут главнее выбранной палитры.',
+wallLabel:'Отделка стен',wallAi:'Пусть AI выберет',wallKeep:'Сохранить исходную отделку',wallPaint:'Покрасить стены',wallPlain:'Однотонные обои',wallFloral:'Обои с цветочным рисунком',wallGeometric:'Обои с геометрическим рисунком',wallTextured:'Текстурные обои',wallCustom:'Свой вариант',
+wallDetailsLabel:'Цвет стен или рисунок обоев',wallDetailsHelp:'Можно написать свой цвет или узор.',wallDetailsPlaceholder:'Например: оливковые обои с мелким рисунком',
+curtainsLabel:'Шторы',curtainAi:'Пусть AI выберет',curtainNone:'Без штор',curtainSheer:'Лёгкие полупрозрачные',curtainLinen:'Льняные бежевые',curtainBlackout:'Плотные затемняющие',curtainCustom:'Свой вариант',
+curtainDetailsLabel:'Цвет, ткань или стиль штор',curtainDetailsHelp:'Можно описать свой вариант или написать «без штор».',curtainDetailsPlaceholder:'Например: белые льняные шторы',
+saveProject:'💾 Сохранить проект',savedSuccess:'Проект сохранён.',saveError:'Не удалось сохранить проект.',
+roomWidthPlaceholder:'Например: 4',roomLengthPlaceholder:'Например: 5',roomHeightPlaceholder:'Например: 2.7',budgetPlaceholder:'Например: 500000',customColorPlaceholder:'Например: терракотовый и оливковый',
+changeLabel:'Что изменить в интерьере?',changePlaceholder:'Например: сделай стены светлее и добавь больше мест для хранения',
+compareHeading:'✨ Сравни интерьер до и после',compareInstruction:'Передвинь ползунок, чтобы сравнить',compareBefore:'До',compareAfter:'После',
+historyTitle:'Версии этой работы',historyVersion:'Вариант',
+projectNameLabel:'Название проекта',projectNamePlaceholder:'Например: Гостиная у клиента',
+savedProjectsLabel:'Сохранённые проекты',savedProjectsText:'Здесь находятся твои сохранённые дизайны.',selectProject:'Выбери проект',openProject:'Открыть',downloadResult:'Скачать результат',
+authTitle:'Войти или создать аккаунт',usernameLabel:'Имя пользователя',passwordLabel:'Пароль',
+loginButton:'Войти',registerButton:'Зарегистрироваться',toggleRegister:'Создать аккаунт',toggleLogin:'Уже есть аккаунт? Войти',logout:'Выйти',
+uploadRequired:'Сначала загрузи фотографию комнаты!',invalidImage:'Выбери файл изображения.',
+generating:'⏳ AI создаёт дизайн...',sending:'Отправляем фотографию в AI. Генерация может занять несколько минут...',
+generationError:'Ошибка генерации',errorLabel:'Ошибка: ',
+generate:'✦ Подготовить дизайн',galleryTitle:'Вдохновение для интерьера',
+galleryText:'Примеры современных интерьерных направлений.',
+compareTitle:'Как это работает?',compareText:'Всего три простых шага.',
+s1:'Загрузи фото',s1t:'Выбери фотографию своей комнаты.',
+s2:'Настрой стиль',s2t:'Укажи тип комнаты, стиль и цветовую гамму.',
+s3:'Получи результат',s3t:'Запусти AI и посмотри новую идею интерьера.'
+},
+kk:{
+home:'Басты бет',designer:'AI дизайнер',gallery:'Галерея',about:'Жоба туралы',
+heroTitle:'Арманыңдағы <span>интерьерді жаса</span>',
+heroText:'Бөлменің суретін жүкте, стильді таңда және жасанды интеллект көмегімен жаңа интерьер идеясын ал.',
+start:'✦ Дизайн жасау',view:'Галереяны көру',
+why:'Неге InteriorAI?',whyText:'Өз кеңістігіңе арналған жаңа идеяларды жылдам әрі оңай жаса.',
+f1:'AI генерация',f1t:'Жасанды интеллект фотосурет арқылы интерьерді өзгертуге көмектеседі.',
+f2:'Әртүрлі стильдер',f2t:'Заманауи, классикалық, минимализм және басқа стильдерді таңда.',
+f3:'Қарапайым әрі ыңғайлы',f3t:'Фото жүкте, параметрлерді таңда және нәтиже ал.',
+designerTitle:'AI интерьер дизайнері',designerText:'Болашақ интерьерді баптап, генерацияны баста.',
+uploadTitle:'01. Бөлме фотосы',uploadText:'Бөлменің бастапқы суретін жүкте.',
+uploadClick:'Фото жүктеу үшін бас',photoPrivacy:'Дизайн жасау үшін бөлме фотосы бұлттағы AI қызметіне жіберіледі.',photoConsent:'Бөлме фотосы дизайн жасау үшін бұлттағы AI қызметіне жіберілетінін түсінемін.',roomLabel:'Бөлме түрі',
+roomLiving:'Қонақ бөлме',roomBedroom:'Жатын бөлме',roomKitchen:'Асүй',
+roomBathroom:'Жуынатын бөлме',roomOffice:'Үй кеңсесі',roomChildren:'Балалар бөлмесі',
+settings:'02. Дизайн баптауы',settingsText:'Болашақ интерьердің бағытын таңда.',
+styleLabel:'Интерьер стилі',colorLabel:'Түс гаммасы',
+colorLight:'Ашық және табиғи',colorWarm:'Жылы реңктер',colorCool:'Салқын реңктер',
+colorDark:'Қою және контраст түстер',colorNeutral:'Бейтарап түстер',
+colorRed:'Қызыл реңктер',colorGreen:'Жасыл және табиғи түстер',colorBlue:'Көк реңктер',colorMono:'Ақ-қара гамма',
+roomWidthLabel:'Бөлме ені (м) <span class="required-mark">*</span>',roomWidthHelp:'Қабырғаны бір бұрыштан екінші бұрышқа дейін өлше. Міндетті өріс.',
+roomLengthLabel:'Бөлме ұзындығы (м) <span class="required-mark">*</span>',roomLengthHelp:'Бөлменің екінші жағын жаз. Міндетті өріс.',
+roomHeightLabel:'Төбенің биіктігі (м)',roomHeightHelp:'Білмесең, бос қалдыруға болады.',
+budgetLabel:'Бюджет (₸) <span class="required-mark">*</span>',budgetHelp:'Интерьерге арналған шамамен соманы жаз. Міндетті өріс.',
+customColorLabel:'Өз түсің (міндетті емес)',customColorHelp:'Өз түсіңді жазсаң, ол таңдалған палитрадан басым болады.',
+wallLabel:'Қабырға әрлеуі',wallAi:'AI таңдасын',wallKeep:'Қазіргі әрлеуді сақтау',wallPaint:'Қабырғаны бояу',wallPlain:'Бір түсті тұсқағаз',wallFloral:'Гүлді тұсқағаз',wallGeometric:'Геометриялық өрнекті тұсқағаз',wallTextured:'Кедір-бұдырлы тұсқағаз',wallCustom:'Өз нұсқам',
+wallDetailsLabel:'Қабырға түсі немесе тұсқағаз өрнегі',wallDetailsHelp:'Қалаған түсіңді не өрнегіңді жаза аласың.',wallDetailsPlaceholder:'Мысалы: ұсақ өрнекті зәйтүн түсті тұсқағаз',
+curtainsLabel:'Перде',curtainAi:'AI таңдасын',curtainNone:'Пердесіз',curtainSheer:'Жұқа ақшыл перде',curtainLinen:'Беж түсті зығыр перде',curtainBlackout:'Қалың жарық өткізбейтін перде',curtainCustom:'Өз нұсқам',
+curtainDetailsLabel:'Перденің түсі, матасы немесе үлгісі',curtainDetailsHelp:'Өз нұсқаңды жаз немесе «перде керек емес» деп көрсет.',curtainDetailsPlaceholder:'Мысалы: ақ зығыр перде',
+saveProject:'💾 Жобаны сақтау',savedSuccess:'Жоба сақталды.',saveError:'Жобаны сақтау мүмкін болмады.',
+roomWidthPlaceholder:'Мысалы: 4',roomLengthPlaceholder:'Мысалы: 5',roomHeightPlaceholder:'Мысалы: 2.7',budgetPlaceholder:'Мысалы: 500000',customColorPlaceholder:'Мысалы: терракота және зәйтүн түсі',
+changeLabel:'Интерьерде нені өзгертеміз?',changePlaceholder:'Мысалы: қабырғаларды ашық түске бояп, сақтау орындарын көбейт',
+compareHeading:'✨ Интерьерді бұрын және кейін салыстыр',compareInstruction:'Салыстыру үшін жүгірткіні жылжыт',compareBefore:'Бұрын',compareAfter:'Кейін',
+historyTitle:'Осы жұмыстың нұсқалары',historyVersion:'Нұсқа',
+projectNameLabel:'Жоба атауы',projectNamePlaceholder:'Мысалы: Қонақ бөлме',
+savedProjectsLabel:'Сақталған жобалар',savedProjectsText:'Сақталған дизайн жобаларың осында тұрады.',selectProject:'Жобаны таңда',openProject:'Ашу',downloadResult:'Нәтижені жүктеу',
+authTitle:'Кіру немесе аккаунт ашу',usernameLabel:'Қолданушы аты',passwordLabel:'Құпиясөз',
+loginButton:'Кіру',registerButton:'Тіркелу',toggleRegister:'Аккаунт ашу',toggleLogin:'Аккаунтың бар ма? Кіру',logout:'Шығу',
+uploadRequired:'Алдымен бөлменің фотосын жүкте!',invalidImage:'Сурет файлын таңда.',
+generating:'⏳ AI дизайн жасап жатыр...',sending:'Фото AI-ға жіберілуде. Генерация бірнеше минут алуы мүмкін...',
+generationError:'Генерация қатесі',errorLabel:'Қате: ',
+generate:'✦ Дизайн жасау',galleryTitle:'Интерьер идеялары',
+galleryText:'Заманауи интерьер бағыттарының үлгілері.',
+compareTitle:'Бұл қалай жұмыс істейді?',compareText:'Бар болғаны үш қарапайым қадам.',
+s1:'Фото жүкте',s1t:'Бөлмеңнің фотосуретін таңда.',
+s2:'Стильді таңда',s2t:'Бөлме түрін, стиль мен түс гаммасын белгіле.',
+s3:'Нәтижені ал',s3t:'AI генерациясын іске қосып, жаңа интерьерді көр.'
+},
+en:{
+home:'Home',designer:'AI Designer',gallery:'Gallery',about:'About',
+heroTitle:'Create the <span>interior of your dreams</span>',
+heroText:'Upload a room photo, choose a style and get a new interior idea powered by artificial intelligence.',
+start:'✦ Create design',view:'Explore gallery',
+why:'Why InteriorAI?',whyText:'Create new ideas for your space quickly and easily.',
+f1:'AI generation',f1t:'Artificial intelligence transforms your interior from a photo.',
+f2:'Different styles',f2t:'Choose modern, classic, minimalist and other styles.',
+f3:'Simple and easy',f3t:'Upload a photo, choose settings and get your result.',
+designerTitle:'AI Interior Designer',designerText:'Customize your future interior and start generation.',
+uploadTitle:'01. Room photo',uploadText:'Upload an original photo of your room.',
+uploadClick:'Click to upload a photo',photoPrivacy:'Your room photo is sent to a cloud AI service to create the design.',photoConsent:'I understand that my room photo is sent to a cloud AI service for generation.',roomLabel:'Room type',
+roomLiving:'Living room',roomBedroom:'Bedroom',roomKitchen:'Kitchen',
+roomBathroom:'Bathroom',roomOffice:'Home office',roomChildren:"Children's room",
+settings:'02. Design settings',settingsText:'Choose the direction of your future interior.',
+styleLabel:'Interior style',colorLabel:'Color palette',
+colorLight:'Light and natural',colorWarm:'Warm tones',colorCool:'Cool tones',
+colorDark:'Dark and contrasting',colorNeutral:'Neutral colors',
+colorRed:'Red tones',colorGreen:'Green and natural',colorBlue:'Blue tones',colorMono:'Black and white',
+roomWidthLabel:'Room width (m) <span class="required-mark">*</span>',roomWidthHelp:'Measure wall to wall. Required.',
+roomLengthLabel:'Room length (m) <span class="required-mark">*</span>',roomLengthHelp:'Enter the other side of the room. Required.',
+roomHeightLabel:'Ceiling height (m)',roomHeightHelp:'Optional if you do not know it.',
+budgetLabel:'Budget (₸) <span class="required-mark">*</span>',budgetHelp:'Enter an approximate interior budget. Required.',
+customColorLabel:'Custom colors (optional)',customColorHelp:'Your custom colors override the selected palette.',
+wallLabel:'Wall finish',wallAi:'Let AI choose',wallKeep:'Keep existing finish',wallPaint:'Paint the walls',wallPlain:'Plain wallpaper',wallFloral:'Floral wallpaper',wallGeometric:'Geometric wallpaper',wallTextured:'Textured wallpaper',wallCustom:'Custom choice',
+wallDetailsLabel:'Wall color or wallpaper pattern',wallDetailsHelp:'Write your preferred color or pattern.',wallDetailsPlaceholder:'For example: olive wallpaper with a small pattern',
+curtainsLabel:'Curtains',curtainAi:'Let AI choose',curtainNone:'No curtains',curtainSheer:'Light sheer curtains',curtainLinen:'Beige linen curtains',curtainBlackout:'Blackout curtains',curtainCustom:'Custom choice',
+curtainDetailsLabel:'Curtain color, fabric, or style',curtainDetailsHelp:'Describe your choice or write “no curtains”.',curtainDetailsPlaceholder:'For example: white linen curtains',
+saveProject:'💾 Save project',savedSuccess:'Project saved.',saveError:'Could not save the project.',
+roomWidthPlaceholder:'For example: 4',roomLengthPlaceholder:'For example: 5',roomHeightPlaceholder:'For example: 2.7',budgetPlaceholder:'For example: 500000',customColorPlaceholder:'For example: terracotta and olive',
+changeLabel:'What would you like to change?',changePlaceholder:'For example: make the walls lighter and add more storage',
+compareHeading:'✨ Compare before and after',compareInstruction:'Move the slider to compare',compareBefore:'Before',compareAfter:'After',
+historyTitle:'Versions in this session',historyVersion:'Version',
+projectNameLabel:'Project name',projectNamePlaceholder:'For example: Client living room',
+savedProjectsLabel:'Saved projects',savedProjectsText:'Your saved designs appear here.',selectProject:'Choose a project',openProject:'Open',downloadResult:'Download result',
+authTitle:'Log in or create an account',usernameLabel:'Username',passwordLabel:'Password',
+loginButton:'Log in',registerButton:'Create account',toggleRegister:'Create account',toggleLogin:'Already registered? Log in',logout:'Log out',
+uploadRequired:'Upload a room photo first!',invalidImage:'Choose an image file.',
+generating:'⏳ AI is creating the design...',sending:'Sending the photo to AI. Generation may take a few minutes...',
+generationError:'Generation failed',errorLabel:'Error: ',
+generate:'✦ Generate design',galleryTitle:'Interior inspiration',
+galleryText:'Examples of modern interior styles.',
+compareTitle:'How does it work?',compareText:'Just three simple steps.',
+s1:'Upload a photo',s1t:'Choose a photo of your room.',
+s2:'Choose a style',s2t:'Select room type, style and color palette.',
+s3:'Get your result',s3t:'Start AI and see your new interior idea.'
+}
+};
+
+function updateAuthLabels(){
+const lang=translations[document.getElementById('language').value];
+const submit=document.getElementById('authSubmit');
+const toggle=document.getElementById('authToggle');
+submit.dataset.i=authMode==='login'?'loginButton':'registerButton';
+submit.textContent=lang[submit.dataset.i];
+toggle.dataset.i=authMode==='login'?'toggleRegister':'toggleLogin';
+toggle.textContent=lang[toggle.dataset.i];
+}
+
+async function setAuthenticatedUser(user){
+loggedInUsername=user?user.username:null;
+document.getElementById('authPanel').hidden=Boolean(user);
+document.getElementById('designerContent').hidden=!user;
+document.getElementById('accountBar').hidden=!user;
+document.getElementById('currentUsername').textContent=user?user.username:'';
+if(user){
+document.getElementById('authPassword').value='';
+await refreshProjects(currentProjectId);
+}else{
+currentProjectId=null;
+latestGeneratedImage=null;
+selectedPhoto=null;
+designHistory=[];
+document.getElementById('result').style.display='none';
+document.getElementById('saveProjectButton').hidden=true;
+}
+}
+
+async function checkLogin(){
+try{
+const response=await fetch('/api/auth/me');
+const data=await response.json();
+await setAuthenticatedUser(data.user);
+}catch(error){
+console.error(error);
+}
+}
+
+function renderProjectResult(before,versions,activeIndex=0){
+const result=document.getElementById('result');
+const lang=translations[document.getElementById('language').value];
+if(!versions.length){result.style.display='none';return;}
+result.style.display='block';
+result.innerHTML='';
+const selected=versions[activeIndex];
+latestGeneratedImage=selected.image;
+
+const heading=document.createElement('strong');
+heading.dataset.i='compareHeading';
+heading.textContent=lang.compareHeading;
+
+const comparison=document.createElement('div');
+comparison.className='before-after';
+
+const afterImage=document.createElement('img');
+afterImage.className='before-after__after';
+afterImage.src=selected.image;
+afterImage.alt='Generated room';
+
+const beforeLayer=document.createElement('div');
+beforeLayer.className='before-after__before';
+const beforeImage=document.createElement('img');
+beforeImage.src=before;
+beforeImage.alt='Original room';
+beforeLayer.append(beforeImage);
+
+const beforeLabel=document.createElement('span');
+beforeLabel.className='before-after__label before-after__label--before';
+beforeLabel.dataset.i='compareBefore';
+beforeLabel.textContent=lang.compareBefore;
+
+const afterLabel=document.createElement('span');
+afterLabel.className='before-after__label before-after__label--after';
+afterLabel.dataset.i='compareAfter';
+afterLabel.textContent=lang.compareAfter;
+
+const divider=document.createElement('div');
+divider.className='before-after__divider';
+divider.setAttribute('aria-hidden','true');
+comparison.append(afterImage,beforeLayer,beforeLabel,afterLabel,divider);
+
+const control=document.createElement('label');
+control.className='before-after__control';
+const instruction=document.createElement('span');
+instruction.dataset.i='compareInstruction';
+instruction.textContent=lang.compareInstruction;
+control.append(instruction);
+
+const range=document.createElement('input');
+range.type='range';
+range.min='0';
+range.max='100';
+range.value='50';
+range.setAttribute('aria-label',lang.compareInstruction);
+range.addEventListener('input',()=>comparison.style.setProperty('--split',range.value+'%'));
+control.append(range);
+
+const download=document.createElement('a');
+download.href=selected.image;
+download.download='interiorAI.png';
+download.textContent=lang.downloadResult;
+result.append(heading,comparison,control,download);
+
+if(versions.length>1){
+const history=document.createElement('section');
+history.className='history';
+const title=document.createElement('h4');
+title.className='history__title';
+title.dataset.i='historyTitle';
+title.textContent=lang.historyTitle;
+const list=document.createElement('div');
+list.className='history__list';
+
+versions.forEach((version,index)=>{
+const item=document.createElement('button');
+item.type='button';
+item.className='history__item'+(index===activeIndex?' active':'');
+const thumb=document.createElement('img');
+thumb.src=version.image;
+thumb.alt='';
+const caption=document.createElement('span');
+caption.className='history__caption';
+caption.dataset.i='historyVersion';
+caption.textContent=lang.historyVersion+' '+(versions.length-index);
+item.append(thumb,caption);
+item.addEventListener('click',()=>{
+renderProjectResult(before,versions,index);
+});
+list.append(item);
+});
+
+history.append(title,list);
+result.append(history);
+}
+}
+
+async function refreshProjects(selectedId=null){
+if(!loggedInUsername)return;
+const select=document.getElementById('savedProjects');
+const lang=translations[document.getElementById('language').value];
+const response=await fetch('/api/projects');
+if(!response.ok)throw new Error('Projects could not be loaded');
+const data=await response.json();
+select.innerHTML='';
+const empty=document.createElement('option');
+empty.value='';
+empty.dataset.i='selectProject';
+empty.textContent=lang.selectProject;
+select.append(empty);
+data.projects.forEach(project=>{
+const option=document.createElement('option');
+option.value=project.id;
+option.textContent=`${project.name} (${project.version_count})`;
+select.append(option);
+});
+if(selectedId)select.value=selectedId;
+document.getElementById('openProject').disabled=!select.value;
+}
+
+async function openSavedProject(){
+const id=document.getElementById('savedProjects').value;
+if(!id)return;
+
+const response=await fetch(`/api/projects/${encodeURIComponent(id)}`);
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||'Project could not be opened');
+
+const project=data.project;
+currentProjectId=project.id;
+document.getElementById('projectName').value=project.name;
+document.getElementById('room').value=project.room;
+document.getElementById('color').value=project.color;
+document.getElementById('roomWidth').value=project.room_width||'';
+document.getElementById('roomLength').value=project.room_length||'';
+document.getElementById('roomHeight').value=project.room_height||'';
+document.getElementById('budget').value=project.budget||'';
+document.getElementById('customColor').value=project.custom_color||'';
+document.getElementById('wallChoice').value=project.wall_choice||'ai';
+document.getElementById('wallDetails').value=project.wall_details||'';
+document.getElementById('curtainChoice').value=project.curtain_choice||'ai';
+document.getElementById('curtainDetails').value=project.curtain_details||'';
+selectedStyle=project.style;
+
+document.querySelectorAll('.style').forEach(button=>{
+button.classList.toggle('active',button.dataset.style===selectedStyle);
+});
+
+document.getElementById('preview').src=project.before;
+document.getElementById('preview').style.display='block';
+document.getElementById('uploadText').style.display='none';
+
+const originalBlob=await (await fetch(project.before)).blob();
+selectedPhoto=new File(
+[originalBlob],
+'original-room.'+(originalBlob.type.split('/')[1]||'png'),
+{type:originalBlob.type}
+);
+
+designHistory=project.versions.map(version=>({
+image:version.image,
+change_request:version.change_request
+}));
+document.getElementById('changeRequest').value=
+designHistory[0]?.change_request||'';
+
+renderProjectResult(project.before,designHistory,0);
+document.getElementById('saveProjectButton').hidden=false;
+}
+
+checkLogin();
+
+document.getElementById('authForm').addEventListener('submit',async event=>{
+event.preventDefault();
+const message=document.getElementById('authMessage');
+const lang=translations[document.getElementById('language').value];
+message.textContent='';
+
+try{
+const endpoint=authMode==='login'
+?'/api/auth/login'
+:'/api/auth/register';
+
+const response=await fetch(endpoint,{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+username:document.getElementById('authUsername').value.trim(),
+password:document.getElementById('authPassword').value
+})
+});
+
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||lang.generationError);
+await setAuthenticatedUser({username:data.username});
+message.textContent='';
+}catch(error){
+message.textContent=error.message;
+}
+});
+
+document.getElementById('authToggle').addEventListener('click',()=>{
+authMode=authMode==='login'?'register':'login';
+updateAuthLabels();
+document.getElementById('authMessage').textContent='';
+document.getElementById('authPassword').value='';
+document.getElementById('authPassword').autocomplete=
+authMode==='login'?'current-password':'new-password';
+});
+
+document.getElementById('logoutButton').addEventListener('click',async()=>{
+await fetch('/api/auth/logout',{method:'POST'});
+await setAuthenticatedUser(null);
+});
+
+document.getElementById('language').addEventListener('change',function(){
+const lang=translations[this.value];
+document.documentElement.lang=this.value==='kk'?'kk':this.value;
+
+document.querySelectorAll('[data-i]').forEach(el=>{
+const key=el.dataset.i;
+if(lang[key])el.innerHTML=lang[key];
+});
+
+document.getElementById('changeRequest').placeholder=lang.changePlaceholder;
+document.getElementById('projectName').placeholder=lang.projectNamePlaceholder;
+document.getElementById('roomWidth').placeholder=lang.roomWidthPlaceholder;
+document.getElementById('roomLength').placeholder=lang.roomLengthPlaceholder;
+document.getElementById('roomHeight').placeholder=lang.roomHeightPlaceholder;
+document.getElementById('budget').placeholder=lang.budgetPlaceholder;
+document.getElementById('customColor').placeholder=lang.customColorPlaceholder;
+document.getElementById('wallDetails').placeholder=lang.wallDetailsPlaceholder;
+document.getElementById('curtainDetails').placeholder=lang.curtainDetailsPlaceholder;
+
+updateAuthLabels();
+if(loggedInUsername)refreshProjects(currentProjectId).catch(error=>console.error(error));
+});
+
+document.getElementById('savedProjects').addEventListener('change',function(){
+document.getElementById('openProject').disabled=!this.value;
+});
+
+document.getElementById('openProject').addEventListener('click',async()=>{
+try{
+await openSavedProject();
+}catch(error){
+alert(error.message);
+}
+});
+
+document.getElementById('saveProjectButton').addEventListener('click',async()=>{
+const lang=translations[document.getElementById('language').value];
+const status=document.getElementById('saveStatus');
+if(!currentProjectId)return;
+
+try{
+const response=await fetch(`/api/projects/${encodeURIComponent(currentProjectId)}/save`,{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+name:document.getElementById('projectName').value.trim()
+})
+});
+
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||lang.saveError);
+status.textContent=lang.savedSuccess;
+await refreshProjects(currentProjectId);
+}catch(error){
+status.textContent=error.message;
+}
+});
+
+document.querySelectorAll('.style').forEach(button=>{
+button.addEventListener('click',()=>{
+document.querySelectorAll('.style').forEach(item=>item.classList.remove('active'));
+button.classList.add('active');
+selectedStyle=button.dataset.style;
+});
+});
+
+document.getElementById('photo').addEventListener('change',function(){
+const file=this.files[0];
+if(!file)return;
+
+if(!file.type.startsWith('image/')){
+alert(translations[document.getElementById('language').value].invalidImage);
+this.value='';
+return;
+}
+
+selectedPhoto=file;
+currentProjectId=null;
+latestGeneratedImage=null;
+designHistory=[];
+document.getElementById('saveProjectButton').hidden=true;
+document.getElementById('saveStatus').textContent='';
+document.getElementById('result').style.display='none';
+
+const reader=new FileReader();
+reader.onload=e=>{
+const preview=document.getElementById('preview');
+preview.src=e.target.result;
+preview.style.display='block';
+document.getElementById('uploadText').style.display='none';
+};
+reader.readAsDataURL(file);
+});
+
+document.getElementById('generate').addEventListener('click',async()=>{
+const file=selectedPhoto||document.getElementById('photo').files[0];
+const lang=translations[document.getElementById('language').value];
+if(!file){
+alert(lang.uploadRequired);
+return;
+}
+
+for(const id of ['roomWidth','roomLength','budget','photoConsent']){
+const input=document.getElementById(id);
+if(!input.checkValidity()){
+input.reportValidity();
+input.focus();
+return;
+}
+}
+
+const room=document.getElementById('room').value;
+const color=document.getElementById('color').value;
+const button=document.getElementById('generate');
+const formData=new FormData();
+
+formData.append('photo',file,file.name||'original-room.png');
+formData.append('room',room);
+formData.append('style',selectedStyle);
+formData.append('color',color);
+formData.append('custom_color',document.getElementById('customColor').value.trim());
+formData.append('wall_choice',document.getElementById('wallChoice').value);
+formData.append('wall_details',document.getElementById('wallDetails').value.trim());
+formData.append('curtain_choice',document.getElementById('curtainChoice').value);
+formData.append('curtain_details',document.getElementById('curtainDetails').value.trim());
+formData.append('room_width',document.getElementById('roomWidth').value);
+formData.append('room_length',document.getElementById('roomLength').value);
+formData.append('room_height',document.getElementById('roomHeight').value);
+formData.append('budget',document.getElementById('budget').value);
+formData.append('change_request',document.getElementById('changeRequest').value.trim());
+formData.append('project_id',currentProjectId||'');
+formData.append('project_name',document.getElementById('projectName').value.trim());
+
+if(latestGeneratedImage){
+const sourceBlob=await (await fetch(latestGeneratedImage)).blob();
+formData.append('source_photo',sourceBlob,'interiorAI.png');
+}
+
+button.disabled=true;
+button.textContent=lang.generating;
+const result=document.getElementById('result');
+result.style.display='block';
+result.textContent=lang.sending;
+
+try{
+const response=await fetch('/generate',{method:'POST',body:formData});
+const data=await response.json();
+if(!response.ok||!data.success){
+throw new Error(data.error||lang.generationError);
+}
+
+latestGeneratedImage=data.image;
+currentProjectId=data.project_id;
+document.getElementById('saveProjectButton').hidden=false;
+document.getElementById('saveStatus').textContent='';
+
+if(!document.getElementById('projectName').value.trim()){
+document.getElementById('projectName').value=data.project_name;
+}
+
+designHistory.unshift({
+image:data.image,
+change_request:document.getElementById('changeRequest').value.trim()
+});
+designHistory=designHistory.slice(0,5);
+renderProjectResult(data.before,designHistory,0);
+await refreshProjects(currentProjectId);
+
+}catch(error){
+result.textContent=translations[document.getElementById('language').value].errorLabel+error.message;
+}finally{
+button.disabled=false;
+button.textContent=translations[document.getElementById('language').value].generate;
+}
+});
+</script>
+</body>
+</html>
