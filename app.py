@@ -24,7 +24,7 @@ app.config["SESSION_COOKIE_SECURE"] = os.environ.get("INTERIORAI_HTTPS") == "1"
 COMFY_URL = os.environ.get("COMFY_URL", "http://127.0.0.1:8188").rstrip("/")
 COMFY_API_KEY = os.environ.get("COMFY_API_KEY", "")
 
-AI_ENABLED = not bool(os.environ.get("RENDER"))
+AI_ENABLED = os.environ.get("AI_ENABLED", "0" if os.environ.get("RENDER") else "1") == "1"
 
 COMFY_HEADERS = (
     {"Authorization": f"Bearer {COMFY_API_KEY}"}
@@ -755,4 +755,5 @@ def file_too_large(_error):
 
 if __name__ == "__main__":
     app.run(debug=True, use_reloader=False)
+
 
