@@ -257,7 +257,7 @@ def login():
         ).fetchone()
 
     if not user or not check_password_hash(user["password_hash"], password):
-        return jsonify({"error": "РРјСЏ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РёР»Рё РїР°СЂРѕР»СЊ РЅРµРІРµСЂРЅС‹."}), 401
+        return jsonify({"error": "\u0418\u043c\u044f \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044f \u0438\u043b\u0438 \u043f\u0430\u0440\u043e\u043b\u044c \u043d\u0435\u0432\u0435\u0440\u043d\u044b."}), 401
 
     session.clear()
     session["user_id"] = user["id"]
